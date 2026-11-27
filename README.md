@@ -32,16 +32,24 @@ Built with **C++20**, **Qt6**, **OpenGL 3.3 / EGL**, **FFmpeg (`libav*`)**, and 
 
 ---
 
-## Installation on Ubuntu
+## Installation
 
-### Quick Install
+### Ubuntu / Linux (NVIDIA NVENC/NVDEC)
 ```bash
 git clone https://github.com/DSPROPT/avata360-studio.git
 cd avata360-studio
 ./install.sh
 ```
 
-### Manual Build
+### macOS Apple Silicon (M1 / M2 / M3 / M4 — VideoToolbox + CGL)
+```bash
+git clone https://github.com/DSPROPT/avata360-studio.git
+cd avata360-studio
+./install-macos.sh
+```
+*Guía paso a paso en español para MacBook Air M4 + Claude Code:* **[docs/MACOS_CLAUDE_CODE_ES.md](docs/MACOS_CLAUDE_CODE_ES.md)**
+
+### Manual Build (Ubuntu)
 ```bash
 sudo apt-get install -y \
   build-essential cmake ninja-build pkg-config \

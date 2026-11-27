@@ -45,9 +45,15 @@ ExportDialog::ExportDialog(const ExportConfig& baseConfig, QWidget* parent)
     res360Combo_->setCurrentIndex(2); // Default 4K, 1 click for 8K
 
     codec360Combo_ = new QComboBox();
+#ifdef __APPLE__
+    codec360Combo_->addItem("HEVC 10-bit (Apple VideoToolbox) — Recommended", int(VideoCodecChoice::HevcNvenc10Bit));
+    codec360Combo_->addItem("HEVC 8-bit (Apple VideoToolbox)", int(VideoCodecChoice::HevcNvenc8Bit));
+    codec360Combo_->addItem("H.264 (Apple VideoToolbox — Max 4K)", int(VideoCodecChoice::H264Nvenc));
+#else
     codec360Combo_->addItem("HEVC 10-bit (NVIDIA NVENC) — Recommended", int(VideoCodecChoice::HevcNvenc10Bit));
     codec360Combo_->addItem("HEVC 8-bit (NVIDIA NVENC)", int(VideoCodecChoice::HevcNvenc8Bit));
     codec360Combo_->addItem("H.264 (NVIDIA NVENC — Max 4K)", int(VideoCodecChoice::H264Nvenc));
+#endif
     codec360Combo_->addItem("HEVC 10-bit (CPU libx265)", int(VideoCodecChoice::SoftwareX265));
 
     fps360Combo_ = new QComboBox();
@@ -94,9 +100,15 @@ ExportDialog::ExportDialog(const ExportConfig& baseConfig, QWidget* parent)
     projReframeCombo_->setCurrentIndex(int(baseCfg_.projMode));
 
     codecReframeCombo_ = new QComboBox();
+#ifdef __APPLE__
+    codecReframeCombo_->addItem("HEVC 10-bit (Apple VideoToolbox)", int(VideoCodecChoice::HevcNvenc10Bit));
+    codecReframeCombo_->addItem("H.264 (Apple VideoToolbox — Universal MP4)", int(VideoCodecChoice::H264Nvenc));
+    codecReframeCombo_->addItem("HEVC 8-bit (Apple VideoToolbox)", int(VideoCodecChoice::HevcNvenc8Bit));
+#else
     codecReframeCombo_->addItem("HEVC 10-bit (NVIDIA NVENC)", int(VideoCodecChoice::HevcNvenc10Bit));
     codecReframeCombo_->addItem("H.264 (NVIDIA NVENC — Universal MP4)", int(VideoCodecChoice::H264Nvenc));
     codecReframeCombo_->addItem("HEVC 8-bit (NVIDIA NVENC)", int(VideoCodecChoice::HevcNvenc8Bit));
+#endif
     codecReframeCombo_->addItem("HEVC 10-bit (CPU libx265)", int(VideoCodecChoice::SoftwareX265));
 
     fpsReframeCombo_ = new QComboBox();
@@ -119,7 +131,11 @@ ExportDialog::ExportDialog(const ExportConfig& baseConfig, QWidget* parent)
     if (baseCfg_.mode == ExportMode::NormalReframe) tabs_->setCurrentIndex(1);
     mainLay->addWidget(tabs_);
 
+#ifdef __APPLE__
+    hwDecodeCheck_ = new QCheckBox("Use Multi-Threaded Apple Silicon Decoding");
+#else
     hwDecodeCheck_ = new QCheckBox("Use NVIDIA NVDEC Hardware Decoding (faster export)");
+#endif
     hwDecodeCheck_->setChecked(true);
     mainLay->addWidget(hwDecodeCheck_);
 
@@ -136,7 +152,11 @@ ExportDialog::ExportDialog(const ExportConfig& baseConfig, QWidget* parent)
     progressBar_ = new QProgressBar();
     progressBar_->setRange(0, 100);
     progressBar_->setValue(0);
+#ifdef __APPLE__
+    statusLbl_ = new QLabel("Ready to export on Apple Silicon (VideoToolbox).");
+#else
     statusLbl_ = new QLabel("Ready to export on NVIDIA RTX GPU.");
+#endif
     statusLbl_->setStyleSheet("color: #cbd5e1;");
     mainLay->addWidget(progressBar_);
     mainLay->addWidget(statusLbl_);

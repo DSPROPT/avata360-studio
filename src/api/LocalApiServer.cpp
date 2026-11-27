@@ -260,7 +260,14 @@ QJsonObject LocalApiServer::handleHealth() {
     return {
         {"status", "ok"},
         {"service", "Avata360 Studio Local API"},
-        {"version", "1.1.0"},
+        {"version", "1.2.0"},
+#ifdef __APPLE__
+        {"platform", "macos-apple-silicon"},
+        {"encoder", "videotoolbox"},
+#else
+        {"platform", "linux"},
+        {"encoder", "nvenc"},
+#endif
         {"port", int(port())}
     };
 }
@@ -681,12 +688,25 @@ QJsonObject LocalApiServer::handleCompose(const QJsonObject& body, int& code) {
 
         // Branded title & lower-third text overlays
         QJsonArray titlesArr = reqCopy["titles"].toArray();
-        std::string fontBold = fs::exists("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
-            ? "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-            : "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf";
-        std::string fontReg = fs::exists("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-            ? "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-            : fontBold;
+        auto pickFont = [](std::initializer_list<const char*> cands) -> std::string {
+            for (const char* p : cands) {
+                if (fs::exists(p)) return p;
+            }
+            return "";
+        };
+        std::string fontBold = pickFont({
+            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+            "/System/Library/Fonts/Helvetica.ttc",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-B.ttf"
+        });
+        std::string fontReg = pickFont({
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Helvetica.ttc",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/ubuntu/Ubuntu-R.ttf"
+        });
+        if (fontReg.empty()) fontReg = fontBold;
 
         for (const auto& tv : titlesArr) {
             QJsonObject to = tv.toObject();
@@ -776,6 +796,15 @@ QJsonObject LocalApiServer::handleCompose(const QJsonObject& body, int& code) {
         cmd << " -filter_complex " << shEsc(fc.str()) << " -map '[vout]'";
         if (hasAudio) cmd << " -map '[aout]' -c:a aac -b:a 320k -ar 48000";
 
+#ifdef __APPLE__
+        if (codec == "hevc10") {
+            cmd << " -c:v hevc_videotoolbox -profile:v main10 -allow_sw 1 -b:v " << br << "M -pix_fmt p010le -tag:v hvc1";
+        } else if (codec == "hevc8") {
+            cmd << " -c:v hevc_videotoolbox -allow_sw 1 -b:v " << br << "M -pix_fmt yuv420p -tag:v hvc1";
+        } else {
+            cmd << " -c:v h264_videotoolbox -allow_sw 1 -b:v " << br << "M -pix_fmt yuv420p";
+        }
+#else
         if (codec == "hevc10") {
             cmd << " -c:v hevc_nvenc -preset p5 -rc vbr -cq 19 -b:v " << br << "M -pix_fmt p010le -tag:v hvc1";
         } else if (codec == "hevc8") {
@@ -783,6 +812,7 @@ QJsonObject LocalApiServer::handleCompose(const QJsonObject& body, int& code) {
         } else {
             cmd << " -c:v h264_nvenc -preset p5 -rc vbr -cq 19 -b:v " << br << "M -pix_fmt yuv420p";
         }
+#endif
         cmd << " -color_primaries bt709 -color_trc bt709 -colorspace bt709 -movflags +faststart "
             << shEsc(encOut) << " 2>&1";
 

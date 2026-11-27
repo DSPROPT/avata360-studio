@@ -29,6 +29,8 @@ def find_binary() -> str:
     if which:
         return which
     candidates = [
+        "/opt/homebrew/bin/avata360-studio",
+        "/usr/local/bin/avata360-studio",
         os.path.expanduser("~/.local/bin/avata360-studio"),
         os.path.expanduser("~/avata360-studio/build/avata360-studio"),
         os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../build/avata360-studio")),

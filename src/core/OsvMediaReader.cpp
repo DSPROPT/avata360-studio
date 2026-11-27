@@ -77,11 +77,15 @@ bool OsvMediaReader::openDecoder(int streamIdx, AVCodecContext*& outCtx, bool pr
     usedHw = false;
     AVCodecParameters* cp = fmt_->streams[streamIdx]->codecpar;
     const AVCodec* hwDec = nullptr;
+#ifndef __APPLE__
     if (preferHw && cp->codec_id == AV_CODEC_ID_HEVC) {
         hwDec = avcodec_find_decoder_by_name("hevc_cuvid");
     } else if (preferHw && cp->codec_id == AV_CODEC_ID_H264) {
         hwDec = avcodec_find_decoder_by_name("h264_cuvid");
     }
+#else
+    (void)preferHw;
+#endif
 
     auto tryOpen = [&](const AVCodec* c, bool isHw) -> bool {
         if (!c) return false;

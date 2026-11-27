@@ -4,7 +4,7 @@ description: >-
   Edit, preview, scout, keyframe, grade, add music/SFX/titles, and render DJI Avata 360
   (.OSV and .LRF) 360-degree drone videos into YouTube 8K/5.7K/4K 360° panoramic MP4s or
   normal 4K/1080p (16:9 or 9:16) reframed MP4s with 80°–180° FOV via the Avata360 Studio
-  Local API on Linux. Use whenever the user asks to work with .OSV/.LRF files, edit a 360
+  Local API on Linux and macOS (Apple Silicon). Use whenever the user asks to work with .OSV/.LRF files, edit a 360
   drone flight, reframe camera views, or export 360°/normal video without DJI Studio.
 ---
 

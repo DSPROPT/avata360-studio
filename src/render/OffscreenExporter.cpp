@@ -3,11 +3,17 @@
 #include "core/OsvMediaReader.h"
 #include "core/SpatialMetadata.h"
 
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/OpenGL.h>
+#include <OpenGL/gl3.h>
+#else
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #define GL_GLEXT_PROTOTYPES
 #include <GL/gl.h>
 #include <GL/glext.h>
+#endif
 
 #include <QImage>
 #include <QPainter>
@@ -29,9 +35,13 @@ namespace a360 {
 namespace {
 
 struct HeadlessGL {
+#ifdef __APPLE__
+    CGLContextObj cglCtx = nullptr;
+#else
     EGLDisplay dpy = EGL_NO_DISPLAY;
     EGLContext ctx = EGL_NO_CONTEXT;
     EGLSurface surf = EGL_NO_SURFACE;
+#endif
     GLuint prog = 0, vao = 0, fbo = 0, outTex = 0;
     GLuint texY[2]{}, texU[2]{}, texV[2]{};
     int ow = 0, oh = 0;
@@ -41,6 +51,13 @@ struct HeadlessGL {
     ~HeadlessGL() { cleanup(); }
 
     void cleanup() {
+#ifdef __APPLE__
+        if (cglCtx) {
+            CGLSetCurrentContext(nullptr);
+            CGLDestroyContext(cglCtx);
+            cglCtx = nullptr;
+        }
+#else
         if (dpy != EGL_NO_DISPLAY) {
             eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
             if (ctx != EGL_NO_CONTEXT) eglDestroyContext(dpy, ctx);
@@ -48,6 +65,7 @@ struct HeadlessGL {
             eglTerminate(dpy);
             dpy = EGL_NO_DISPLAY;
         }
+#endif
     }
 
     GLuint compileShader(GLenum type, const char* src, std::string* err) {
@@ -68,6 +86,39 @@ struct HeadlessGL {
 
     bool init(int outW, int outH, std::string* err) {
         ow = outW; oh = outH;
+#ifdef __APPLE__
+        CGLPixelFormatAttribute attrs[] = {
+            kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_3_2_Core,
+            kCGLPFAAccelerated,
+            kCGLPFAAllowOfflineRenderers,
+            (CGLPixelFormatAttribute)0
+        };
+        CGLPixelFormatObj pix = nullptr;
+        GLint npix = 0;
+        CGLError ce = CGLChoosePixelFormat(attrs, &pix, &npix);
+        if (ce != kCGLNoError || !pix) {
+            // Fallback without hardware-only constraint
+            CGLPixelFormatAttribute fallbackAttrs[] = {
+                kCGLPFAOpenGLProfile, (CGLPixelFormatAttribute)kCGLOGLPVersion_3_2_Core,
+                (CGLPixelFormatAttribute)0
+            };
+            ce = CGLChoosePixelFormat(fallbackAttrs, &pix, &npix);
+        }
+        if (ce != kCGLNoError || !pix) {
+            if (err) *err = "Failed to choose macOS CGL OpenGL 3.2+ Core pixel format";
+            return false;
+        }
+        ce = CGLCreateContext(pix, nullptr, &cglCtx);
+        CGLDestroyPixelFormat(pix);
+        if (ce != kCGLNoError || !cglCtx) {
+            if (err) *err = "Failed to create macOS CGL OpenGL context";
+            return false;
+        }
+        if (CGLSetCurrentContext(cglCtx) != kCGLNoError) {
+            if (err) *err = "CGLSetCurrentContext failed";
+            return false;
+        }
+#else
         auto eglQueryDevicesEXT = (PFNEGLQUERYDEVICESEXTPROC)eglGetProcAddress("eglQueryDevicesEXT");
         auto eglGetPlatformDisplayEXT = (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
         if (eglQueryDevicesEXT && eglGetPlatformDisplayEXT) {
@@ -115,6 +166,7 @@ struct HeadlessGL {
                 return false;
             }
         }
+#endif
 
         GLuint vs = compileShader(GL_VERTEX_SHADER, kAvataVertexShader, err);
         GLuint fs = compileShader(GL_FRAGMENT_SHADER, kAvataFragmentShader, err);
@@ -465,6 +517,20 @@ bool OffscreenExporter::runExport(const ExportConfig& cfg,
         cmd << " -vf " << shellEscape(vf);
     }
 
+#ifdef __APPLE__
+    if (cfg.codec == VideoCodecChoice::HevcNvenc10Bit) {
+        cmd << " -c:v hevc_videotoolbox -profile:v main10 -allow_sw 1 -b:v " << cfg.bitrateMbps << "M"
+            << " -pix_fmt p010le -tag:v hvc1";
+    } else if (cfg.codec == VideoCodecChoice::HevcNvenc8Bit) {
+        cmd << " -c:v hevc_videotoolbox -allow_sw 1 -b:v " << cfg.bitrateMbps << "M"
+            << " -pix_fmt yuv420p -tag:v hvc1";
+    } else if (cfg.codec == VideoCodecChoice::H264Nvenc) {
+        cmd << " -c:v h264_videotoolbox -allow_sw 1 -b:v " << cfg.bitrateMbps << "M"
+            << " -pix_fmt yuv420p";
+    } else {
+        cmd << " -c:v libx265 -preset medium -crf 19 -pix_fmt yuv420p10le -tag:v hvc1";
+    }
+#else
     if (cfg.codec == VideoCodecChoice::HevcNvenc10Bit) {
         cmd << " -c:v hevc_nvenc -preset p5 -rc vbr -cq 19 -b:v " << cfg.bitrateMbps << "M"
             << " -maxrate " << int(cfg.bitrateMbps * 1.5) << "M -bufsize " << int(cfg.bitrateMbps * 2) << "M"
@@ -478,6 +544,7 @@ bool OffscreenExporter::runExport(const ExportConfig& cfg,
     } else {
         cmd << " -c:v libx265 -preset medium -crf 19 -pix_fmt yuv420p10le -tag:v hvc1";
     }
+#endif
 
     cmd << " -color_primaries bt709 -color_trc bt709 -colorspace bt709"
         << " -movflags +faststart " << shellEscape(encOutPath);
