@@ -92,6 +92,8 @@ avata360-studio --cli --input flight.OSV --output flight_normal_4K.mp4 --mode re
 
 ## Local HTTP+JSON Agent API
 
+> **For AI Coding Agents:** See the complete step-by-step agent playbook, coordinate conventions, and Python client template in **[AGENT_API.md](AGENT_API.md)**.
+
 Start headlessly (works over SSH / without X11 or Wayland):
 ```bash
 avata360-studio --serve --port 8765
