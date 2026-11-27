@@ -4,7 +4,7 @@ cmake-build-*/
 *.o
 *.a
 *.so
-avata360-studio
+/avata360-studio
 
 # IDE / OS
 .vscode/
