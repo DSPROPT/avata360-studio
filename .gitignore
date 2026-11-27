@@ -1,0 +1,33 @@
+# Build artifacts
+build/
+cmake-build-*/
+*.o
+*.a
+*.so
+avata360-studio
+
+# IDE / OS
+.vscode/
+.idea/
+*.user
+.DS_Store
+*~
+
+# Media & project sidecars
+*.OSV
+*.osv
+*.LRF
+*.lrf
+*.SRT
+*.srt
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.mp3
+*.wav
+*.jpg
+*.jpeg
+*.png
+*.ppm
+*.avata360.json
