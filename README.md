@@ -90,9 +90,17 @@ avata360-studio --cli --input flight.OSV --output flight_normal_4K.mp4 --mode re
 
 ---
 
-## Local HTTP+JSON Agent API
+## Local HTTP+JSON Agent API & AI Agent Skill
 
-> **For AI Coding Agents:** See the complete step-by-step agent playbook, coordinate conventions, and Python client template in **[AGENT_API.md](AGENT_API.md)**.
+> **Install as an AI Agent Skill (Antigravity, Claude Code, Codex, Grok):**
+> ```bash
+> # Universal one-command install (via open skills CLI):
+> npx skills add DSPROPT/avata360-studio
+>
+> # Or install locally from this clone for Antigravity, Claude Code, Codex & Grok:
+> ./install-skill.sh
+> ```
+> Skill source: [`skills/avata360-studio/SKILL.md`](skills/avata360-studio/SKILL.md) · Full API guide: **[AGENT_API.md](AGENT_API.md)**.
 
 Start headlessly (works over SSH / without X11 or Wayland):
 ```bash
